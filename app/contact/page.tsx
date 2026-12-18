@@ -1,3 +1,4 @@
+import { leadSubmissionsEnabled } from "@/lib/lead-storage";
 import type { Metadata } from "next";
 import { LeadForm } from "@/components/LeadForms";
 import { Section } from "@/components/Section";
@@ -35,7 +36,7 @@ export default async function ContactPage() {
             </div>
           </div>
         </div>
-        <LeadForm kind="contact" />
+        <LeadForm enabled={leadSubmissionsEnabled()} kind="contact" />
       </div>
     </Section>
   );

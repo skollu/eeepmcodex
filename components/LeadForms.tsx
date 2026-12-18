@@ -34,7 +34,7 @@ export function LeadForm({ kind, enabled = false }: { kind: "rental-estimate" | 
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!enabled || status === "submitting" || status === "success") return;
+    if (!enabled || status === "submitting") return;
     setStatus("submitting");
     setErrorMessage("");
     if (isRental) trackEvent("rental_estimate_started");
@@ -69,7 +69,7 @@ export function LeadForm({ kind, enabled = false }: { kind: "rental-estimate" | 
   );
 
   return (
-    <form onSubmit={submit} className="grid gap-5 rounded-md border border-brand-line bg-white p-5 shadow-card md:p-6" noValidate={false}>
+    <form onSubmit={submit} onInput={() => { if (status === "success") setStatus("idle"); }} className="grid gap-5 rounded-md border border-brand-line bg-white p-5 shadow-card md:p-6" noValidate={false}>
       <label hidden aria-hidden="true">
         Company
         <input name="company" tabIndex={-1} autoComplete="off" />
@@ -127,7 +127,7 @@ export function LeadForm({ kind, enabled = false }: { kind: "rental-estimate" | 
           ? "No spam. No pressure. No information sharing. Your information stays private and will only be used to contact you about your rental estimate or property management questions."
           : "No spam. No pressure. Your information will only be used to respond to your property-management inquiry."}
       </p>
-      {status === "success" && !isRental && <p role="status" className="rounded-md bg-brand-mist p-3 text-sm font-semibold text-brand-success">Thanks. Your message has been received.</p>}
+      {status === "success" && !isRental && <p role="status" className="rounded-md bg-brand-mist p-3 text-sm font-semibold text-brand-success">Thanks. Your message has been received. You can use the form above to send another message.</p>}
       {status === "error" && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm font-semibold text-brand-error">{errorMessage}</p>}
     </form>
   );

@@ -1,3 +1,4 @@
+import { leadSubmissionsEnabled } from "@/lib/lead-storage";
 import type { Metadata } from "next";
 import { ButtonLink } from "@/components/ButtonLink";
 import { CardGrid } from "@/components/Cards";
@@ -36,7 +37,7 @@ export default async function ServicesPage() {
         <CardGrid items={serviceDetails.map(([title, body]) => [title, body])} />
       </Section>
       <Section title="Let's Talk About Your Property" tone="green">
-        <p className="max-w-2xl text-lg leading-8 text-white/80">Call or email EEE to discuss your property and a free rental estimate. Online submissions are temporarily paused.</p>
+        <p className="max-w-2xl text-lg leading-8 text-white/80">Call or email EEE to discuss your property and a free rental estimate. {leadSubmissionsEnabled() ? "You can also request an estimate online." : "Online submissions are temporarily paused."}</p>
         <div className="mt-8"><ButtonLink href="/rental-estimate" variant="secondary">Get My Free Rental Estimate</ButtonLink></div>
       </Section>
       {cmsPage?.body?.length ? <Section><CmsContent value={cmsPage.body} /></Section> : null}

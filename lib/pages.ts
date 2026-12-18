@@ -43,10 +43,13 @@ export async function pageMetadata(page: CmsPage | null, fallback: { title: stri
   const socialImage = page?.openGraphImage || seo.defaultSocialImage || settings.defaultSeoImage;
   const image = imageUrl(socialImage, 1400, false);
   const globalTitle = fallback.path === "/" ? seo.defaultTitle : undefined;
-  const title = page?.seoTitle || globalTitle || fallback.title;
+  const resolvedTitle = page?.seoTitle || globalTitle || fallback.title;
+  const title = fallback.path === "/" && !/EEE Property Management/i.test(resolvedTitle)
+    ? resolvedTitle + " | EEE Property Management"
+    : resolvedTitle;
   const description = page?.metaDescription || (fallback.path === "/" ? seo.defaultMetaDescription : undefined) || fallback.description;
   return {
-    title: !page?.seoTitle && globalTitle ? { absolute: title } : title,
+    title: fallback.path === "/" ? { absolute: title } : title,
     description,
     alternates: { canonical },
     robots: { index: !stagingNoIndex() && !page?.noIndex, follow: !stagingNoIndex() && !page?.noIndex },
@@ -54,7 +57,7 @@ export async function pageMetadata(page: CmsPage | null, fallback: { title: stri
       title,
       description,
       url: canonical,
-      images: image ? [{ url: image, alt: socialImage?.alt || settings.company }] : []
+      images: image ? [{ url: image, alt: socialImage?.alt || settings.company }] : [{ url: "/opengraph-image", alt: "EEE Property Management" }]
     }
   };
 }

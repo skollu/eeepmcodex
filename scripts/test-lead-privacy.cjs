@@ -1,12 +1,22 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
 const ts = require('typescript');
 const root = path.resolve(__dirname, '..');
 const originalFetch = global.fetch;
 const originalEnv = { ...process.env };
+const originalError = console.error;
+// Synthetic values only; never real secrets.
+const SYNTH_SECRET = 'synthetic-shared-secret-0123456789abcdef';
+const SYNTH_FP = 'synthetic-fingerprint-secret-0123456789ab';
+const SCRIPT_ID = 'SYNTHETICSCRIPTID';
+const SCRIPT_URL = 'https://script.google.com/macros/s/' + SCRIPT_ID + '/exec';
+const LEAD_ID = '12345678-1234-4123-8123-123456789abc';
 let cache;
-let notifications;
+let logs;
+let calls;
+
 function load(relative) {
   if (cache[relative]) return cache[relative].exports;
   const mod = { exports: {} };
@@ -17,74 +27,193 @@ function load(relative) {
   new Function('require', 'module', 'exports', js)((name) => {
     if (name === 'server-only') return {};
     if (name === 'next/server') return { NextResponse: { json: (body, init) => new Response(JSON.stringify(body), init) } };
-    if (name === '@/lib/email') return { notifyTeam: async () => { notifications++; return { delivered: false, provider: 'resend' }; } };
-    if (name === '@/lib/rate-limit') return { checkRateLimit: async () => ({ allowed: true }) };
     if (name.startsWith('@/')) return load(name.slice(2) + '.ts');
     return require(name);
   }, mod, mod.exports);
   return mod.exports;
 }
-function reset() {
+function reset(enabled = true) {
   cache = {};
-  notifications = 0;
-  for (const key of ['LEAD_SUBMISSIONS_ENABLED', 'SANITY_LEADS_PROJECT_ID', 'SANITY_LEADS_DATASET', 'SANITY_LEADS_WRITE_TOKEN']) delete process.env[key];
-  process.env.NEXT_PUBLIC_SANITY_PROJECT_ID = 'publicproject';
-  process.env.NEXT_PUBLIC_SANITY_DATASET = 'production';
+  logs = [];
+  calls = [];
+  for (const key of Object.keys(process.env)) if (/^(LEAD_|GOOGLE_|RESEND_|SANITY_LEADS_)/.test(key)) delete process.env[key];
+  if (enabled) process.env.LEAD_SUBMISSIONS_ENABLED = 'true';
+  process.env.GOOGLE_LEADS_SCRIPT_URL = SCRIPT_URL;
+  process.env.GOOGLE_LEADS_SHARED_SECRET = SYNTH_SECRET;
+  process.env.LEAD_FINGERPRINT_SECRET = SYNTH_FP;
+  console.error = (...args) => { logs.push(args.map((a) => (typeof a === 'string' ? a : JSON.stringify(a))).join(' ')); };
   global.fetch = async () => { throw new Error('Unexpected network call'); };
 }
-function configured() {
-  process.env.LEAD_SUBMISSIONS_ENABLED = 'true';
-  process.env.SANITY_LEADS_PROJECT_ID = 'privateproject';
-  process.env.SANITY_LEADS_DATASET = 'leads';
-  process.env.SANITY_LEADS_WRITE_TOKEN = 'synthetic-test-token';
+function redirect(location) {
+  return new Response(null, { status: 302, headers: { location } });
 }
-function responses(items) {
+function content(body, status = 200) {
+  return new Response(typeof body === 'string' ? body : JSON.stringify(body), { status });
+}
+// Each scripted step handles one fetch. Steps may inspect the request.
+function script(steps) {
   let index = 0;
-  global.fetch = async () => {
-    const item = items[index++];
-    assert.ok(item, 'unexpected extra request');
-    return new Response(JSON.stringify(item.body ?? {}), { status: item.status ?? 200 });
+  global.fetch = async (input, init = {}) => {
+    const step = steps[index++];
+    calls.push({ url: String(input), method: init.method || 'GET' });
+    assert.ok(step, 'unexpected extra request');
+    return step(String(input), init);
   };
 }
-async function main() {
-  reset();
-  await assert.rejects(() => load('lib/lead-storage.ts').writePrivateLead({}), /paused/);
-  for (const kind of ['contact', 'rental-estimate']) {
-    const result = await load(`app/api/${kind}/route.ts`).POST({ formData() { throw new Error('Must not read form'); } });
-    assert.equal(result.status, 503);
-    assert.equal(notifications, 0);
-  }
-  reset(); configured();
-  process.env.SANITY_LEADS_PROJECT_ID = 'publicproject';
-  process.env.SANITY_LEADS_DATASET = 'production';
-  await assert.rejects(() => load('lib/lead-storage.ts').writePrivateLead({}), /separate/);
-  reset(); configured();
-  responses([{ body: [{ name: 'leads', aclMode: 'public' }] }]);
-  await assert.rejects(() => load('lib/lead-storage.ts').writePrivateLead({}), /not private/);
-  reset(); configured();
-  responses([{ body: [{ name: 'leads', aclMode: 'private' }] }, { status: 200 }]);
-  await assert.rejects(() => load('lib/lead-storage.ts').writePrivateLead({}), /Anonymous/);
-  reset(); configured();
-  responses([{ body: [{ name: 'leads', aclMode: 'private' }] }, { status: 403 }, { status: 503 }]);
-  await assert.rejects(() => load('lib/lead-storage.ts').writePrivateLead({}), /storage failed/);
-  reset(); configured();
-  responses([{ body: [{ name: 'leads', aclMode: 'private' }] }, { status: 403 }, { body: {} }]);
-  await assert.rejects(() => load('lib/lead-storage.ts').writePrivateLead({}), /not acknowledged/);
-  for (const kind of ['contact', 'rental-estimate']) {
-    for (const succeeds of [false, true]) {
-      reset(); configured();
-      responses([{ body: [{ name: 'leads', aclMode: 'private' }] }, { status: 403 }, succeeds ? { body: { transactionId: 'test', results: [{ id: 'test' }] } } : { status: 503 }]);
-      const body = new FormData();
-      const fields = { firstName: 'QA', lastName: 'TEST', ownerName: 'QA TEST', email: 'qa@example.com', phone: '202-555-0147', message: 'QA TEST ONLY', propertyAddress: 'QA TEST ONLY', propertyType: 'Other', currentPropertyStatus: 'Vacant', managementStartTimeframe: 'Just researching', consent: 'on' };
-      Object.entries(fields).forEach(([key, value]) => body.set(key, value));
-      const response = await load(`app/api/${kind}/route.ts`).POST(new Request('https://example.com', { method: 'POST', body }));
-      const json = await response.json();
-      assert.equal(response.status, succeeds ? 200 : 503);
-      assert.equal(notifications, succeeds ? 1 : 0);
-      if (succeeds) { assert.equal(json.stored, true); assert.equal(json.emailDelivered, false); }
-      else assert.notEqual(json.ok, true);
-    }
-  }
-  console.log('PASS: paused APIs do not read payloads; shared/public/anonymous-readable destinations rejected; missing acknowledgement and failed writes rejected; no success or email on storage failure; email failure preserves acknowledged storage for both endpoints. All services mocked.');
+function decodeCommand(init) {
+  const outer = JSON.parse(init.body);
+  return { outer, inner: JSON.parse(outer.body) };
 }
-main().finally(() => { global.fetch = originalFetch; process.env = originalEnv; }).catch(() => { console.error('FAIL: lead privacy regression test'); process.exitCode = 1; });
+function okResult(result) {
+  return [() => redirect('https://script.googleusercontent.com/macros/echo?user_content_key=SYNTH'), () => content({ ok: true, result })];
+}
+function form(kind) {
+  const body = new FormData();
+  const fields = { firstName: 'QA', lastName: 'TEST', ownerName: 'QA TEST', email: 'qa@example.com', phone: '202-555-0147', message: 'QA TEST ONLY', propertyAddress: 'QA TEST ONLY', propertyType: 'Other', currentPropertyStatus: 'Vacant', managementStartTimeframe: 'Just researching', consent: 'on' };
+  Object.entries(fields).forEach(([key, value]) => body.set(key, value));
+  return new Request('https://example.com/api/' + kind, { method: 'POST', body });
+}
+function post(kind) {
+  return load('app/api/' + kind + '/route.ts').POST(form(kind));
+}
+function assertLogsSafe(extra = []) {
+  const text = logs.join('\n');
+  for (const forbidden of [SYNTH_SECRET, SYNTH_FP, SCRIPT_ID, 'user_content_key', 'qa@example.com', 'QA TEST', '202-555-0147', 'signature', ...extra]) {
+    assert.ok(!text.includes(forbidden), 'log leaked sensitive value');
+  }
+}
+
+async function main() {
+  // 1. Paused: APIs return 503 before reading the payload or calling Google.
+  reset(false);
+  for (const kind of ['contact', 'rental-estimate']) {
+    const result = await load('app/api/' + kind + '/route.ts').POST({ formData() { throw new Error('Must not read form'); } });
+    assert.equal(result.status, 503);
+  }
+  await assert.rejects(() => load('lib/lead-storage.ts').writePrivateLead({ source: 'contact' }), /paused/);
+  assert.equal(calls.length, 0);
+
+  // 2. Signed request, allowed redirect, acknowledged storage; notification only carries the reference ID.
+  reset();
+  let signed;
+  script([
+    (url, init) => { assert.equal(url, SCRIPT_URL); assert.equal(init.method, 'POST'); signed = decodeCommand(init); return redirect('https://script.googleusercontent.com/macros/echo?user_content_key=SYNTH'); },
+    (url, init) => { assert.equal(init.method, 'GET'); assert.equal(init.body, undefined); return content({ ok: true, result: { allowed: true, remaining: 4 } }); },
+    (url, init) => { const c = decodeCommand(init); assert.equal(c.inner.action, 'intake'); assert.match(c.inner.data.fingerprint, /^[a-f0-9]{64}$/); return redirect('https://script.googleusercontent.com/macros/echo?user_content_key=SYNTH'); },
+    () => content({ ok: true, result: { stored: true, id: LEAD_ID, duplicate: false, notificationStatus: 'pending' } }),
+    (url, init) => { assert.equal(decodeCommand(init).inner.action, 'claimNotification'); return redirect('https://script.googleusercontent.com/macros/echo?user_content_key=SYNTH'); },
+    () => content({ ok: true, result: { token: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee' } }),
+    (url, init) => {
+      assert.equal(url, 'https://api.resend.com/emails');
+      const mail = JSON.parse(init.body);
+      assert.deepEqual(mail.to, 'team@eeepm.com');
+      assert.ok(mail.text.includes(LEAD_ID));
+      assert.ok(!mail.text.includes('qa@example.com') && !mail.text.includes('QA TEST'));
+      return content({ id: 'resend-test-id' });
+    },
+    (url, init) => { const c = decodeCommand(init); assert.equal(c.inner.action, 'finishNotification'); assert.equal(c.inner.data.accepted, true); return redirect('https://script.googleusercontent.com/macros/echo?user_content_key=SYNTH'); },
+    () => content({ ok: true, result: { recorded: true } })
+  ]);
+  process.env.RESEND_API_KEY = 'synthetic-resend';
+  process.env.RESEND_FROM_EMAIL = 'EEE <noreply@example.com>';
+  assert.equal(signed, undefined);
+  let response = await post('contact');
+  let json = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(json.ok, true);
+  assert.equal(json.stored, true);
+  assert.equal(json.notificationStatus, 'accepted');
+  assert.equal(signed.inner.action, 'rateLimit');
+  assert.match(signed.inner.data.key, /^[a-f0-9]{64}$/);
+  const expected = crypto.createHmac('sha256', SYNTH_SECRET).update(signed.outer.sentAt + '\n' + signed.outer.body).digest('hex');
+  assert.equal(signed.outer.signature, expected);
+  assert.equal(calls.length, 9);
+
+  // 3. Duplicate submissions are acknowledged by the sheet without a second notification.
+  reset();
+  script([
+    ...okResult({ allowed: true, remaining: 4 }),
+    ...okResult({ stored: true, id: LEAD_ID, duplicate: true, notificationStatus: 'accepted' })
+  ]);
+  response = await post('rental-estimate');
+  json = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(json.notificationStatus, 'accepted');
+  assert.equal(calls.length, 4);
+
+  // 4. Notification failure keeps the stored lead and reports a non-accepted status.
+  reset();
+  script([
+    ...okResult({ allowed: true, remaining: 4 }),
+    ...okResult({ stored: true, id: LEAD_ID, duplicate: false, notificationStatus: 'pending' }),
+    ...okResult({ token: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee' }),
+    ...okResult({ recorded: true })
+  ]);
+  response = await post('contact');
+  json = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(json.stored, true);
+  assert.equal(json.notificationStatus, 'failed');
+
+  // 5. Rate limiter unavailable (Apps Script redirect to a sign-in host) => 503, safe diagnostics only.
+  reset();
+  script([() => redirect('https://accounts.google.com/ServiceLogin?continue=https://script.google.com/macros/s/' + SCRIPT_ID + '/exec')]);
+  response = await post('contact');
+  assert.equal(response.status, 503);
+  assert.equal(calls.length, 1);
+  let diag = logs.find((l) => l.startsWith('Google lead connector failed'));
+  assert.ok(diag, 'missing diagnostic');
+  assert.deepEqual(JSON.parse(diag.slice('Google lead connector failed '.length)), { action: 'rateLimit', reason: 'redirect_host_rejected', status: 302, redirectHost: 'accounts.google.com' });
+  assertLogsSafe(['ServiceLogin']);
+
+  // 6. Storage failure or missing acknowledgement => 503, never success.
+  for (const bad of [() => content({ error: 'x' }, 500), () => content('<html>login</html>'), () => content({ ok: false }), () => content({ ok: true, result: { stored: true, id: 'bad', duplicate: false, notificationStatus: 'pending' } })]) {
+    reset();
+    script([...okResult({ allowed: true, remaining: 4 }), () => redirect('https://script.googleusercontent.com/macros/echo?user_content_key=SYNTH'), bad]);
+    response = await post('rental-estimate');
+    json = await response.json();
+    assert.equal(response.status, 503);
+    assert.notEqual(json.ok, true);
+    assertLogsSafe();
+  }
+
+  // 7. Misconfiguration is reported with a fixed reason and never calls Google.
+  for (const [mutate, reason] of [
+    [() => { process.env.GOOGLE_LEADS_SCRIPT_URL = 'https://example.com/macros/s/' + SCRIPT_ID + '/exec?x=1'; }, 'config_url_rejected'],
+    [() => { process.env.GOOGLE_LEADS_SHARED_SECRET = 'short'; }, 'config_secret_missing_or_short'],
+    [() => { delete process.env.GOOGLE_LEADS_SCRIPT_URL; }, 'config_url_missing']
+  ]) {
+    reset();
+    mutate();
+    response = await post('contact');
+    assert.equal(response.status, 503);
+    assert.equal(calls.length, 0);
+    diag = logs.find((l) => l.startsWith('Google lead connector failed'));
+    assert.ok(diag);
+    assert.equal(JSON.parse(diag.slice('Google lead connector failed '.length)).reason, reason);
+    assertLogsSafe(['x=1']);
+  }
+  reset();
+  process.env.LEAD_FINGERPRINT_SECRET = 'short';
+  response = await post('contact');
+  assert.equal(response.status, 503);
+  assert.equal(calls.length, 0);
+
+  // 8. Network failure logs only the error name.
+  reset();
+  global.fetch = async () => { const e = new Error('connect failed to ' + SCRIPT_URL); e.name = 'TypeError'; throw e; };
+  response = await post('contact');
+  assert.equal(response.status, 503);
+  diag = logs.find((l) => l.startsWith('Google lead connector failed'));
+  assert.deepEqual(JSON.parse(diag.slice('Google lead connector failed '.length)), { action: 'rateLimit', reason: 'network_error', errorName: 'TypeError' });
+  assertLogsSafe();
+
+  // 9. Rate limited => 429.
+  reset();
+  script(okResult({ allowed: false, remaining: 0 }));
+  response = await post('contact');
+  assert.equal(response.status, 429);
+
+  console.log('PASS: paused APIs do not read payloads or call Google; signed Google Sheets requests follow only the googleusercontent redirect; storage precedes reference-only Resend notification; duplicates skip re-notification; limiter, storage, config and network failures return 503/429 without success; diagnostics log only action, reason, status, host and error name. All services mocked.');
+}
+main().finally(() => { global.fetch = originalFetch; process.env = originalEnv; console.error = originalError; }).catch((error) => { originalError(error && error.stack ? error.stack.replaceAll(SYNTH_SECRET, '[redacted]') : 'error'); originalError('FAIL: lead privacy regression test'); process.exitCode = 1; });
