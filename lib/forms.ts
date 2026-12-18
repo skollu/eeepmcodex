@@ -1,7 +1,5 @@
 import { notifyTeam } from "@/lib/email";
-import { writePrivateLead } from "@/lib/lead-storage";
-
-const duplicateSubmissions = new Map<string, number>();
+import { writePrivateLead, claimLeadNotification, recordLeadNotification, type LeadReceipt } from "@/lib/lead-storage";
 
 export type LeadPayload = Record<string, string | boolean>;
 
@@ -13,18 +11,24 @@ export function requireFields(payload: Record<string, unknown>, fields: string[]
   return fields.filter((field) => typeof payload[field] !== "string" || !payload[field]);
 }
 
-export function isDuplicateSubmission(key: string) {
-  const now = Date.now();
-  const previous = duplicateSubmissions.get(key);
-  duplicateSubmissions.set(key, now);
-  return Boolean(previous && now - previous < 10 * 60_000);
-}
-
 export function validEmail(email: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
-export const notifyLead = notifyTeam;
+export async function notifyLead(source: "rental-estimate" | "contact", receipt: LeadReceipt) {
+  if (receipt.notificationStatus === "accepted") return "accepted";
+  try {
+    const token = await claimLeadNotification(receipt.leadId);
+    if (!token) return "pending";
+    const email = await notifyTeam(source, receipt.leadId);
+    await recordLeadNotification(receipt.leadId, token, email.accepted, email.providerId, email.errorCode);
+    return email.accepted ? "accepted" : "failed";
+  } catch {
+    // Pending/sending state was already persisted; never roll back the saved lead.
+    console.error("Lead notification requires staff follow-up.");
+    return "pending";
+  }
+}
 
 export async function storeLead(source: "rental-estimate" | "contact", payload: LeadPayload) {
   const document = {
