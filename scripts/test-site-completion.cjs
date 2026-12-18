@@ -107,9 +107,9 @@ async function main() {
   const published = load("components/PublishedContent.tsx");
   assert.equal(await published.PublishedTestimonials(), null);
   assert.equal(await published.PublishedTeam(), null);
-  assert.equal(await published.PublishedFAQs({}), null);
-  const faqEmpty = React.createElement("p", null, "No FAQ answers are currently published.");
-  assert.equal(await published.PublishedFAQs({ emptyState: faqEmpty }), faqEmpty);
+  assert.match(renderToStaticMarkup(await published.PublishedFAQs({})), /What areas does EEE Property Management serve/);
+  const fallback = [["Owner question", "Owner answer"]];
+  assert.match(renderToStaticMarkup(await published.PublishedFAQs({ fallback })), /Owner answer/);
   assert.ok(calls.some((query) => query.includes("approvedForWebsite == true")));
   response = [
     {
@@ -181,7 +181,7 @@ async function main() {
   };
   const pages = load("lib/pages.ts");
   const metadata = await pages.pageMetadata(null, { title: "Fallback", description: "Fallback", path: "/" });
-  assert.equal(metadata.title.absolute, "QA default title");
+  assert.equal(metadata.title.absolute, "QA default title | EEE Property Management");
   assert.equal(metadata.description, "QA default description");
   const invalidCanonical = await pages.pageMetadata(
     { canonicalUrl: "mailto:qa@example.com" },
@@ -254,7 +254,7 @@ async function main() {
   assert.match(guidance, /href="tel:/);
   assert.match(guidance, /href="mailto:/);
   assert.ok(!fs.readFileSync(path.join(root, "app/switching-property-managers/page.tsx"), "utf8").includes("eviction rate"));
-  assert.ok(!JSON.stringify(load("lib/content.ts").faqs).includes("free rental estimate form"));
+  assert.ok(!JSON.stringify(load("lib/content.ts").faqs(false)).includes("free rental estimate form"));
   const { stockImageApproved, imageCaption, imageUrl } = load("lib/images.ts");
   const stock = { sourceType: "stock", asset: { _ref: "image-abc-1600x1000-jpg" }, alt: "Residential interior", approvedForWebsite: true, rightsVerified: true, sourceUrl: "https://example.com/photo", licenseUrl: "https://example.com/license", creator: "Photographer", licenseName: "Commercial license" };
   assert.ok(stockImageApproved(stock));

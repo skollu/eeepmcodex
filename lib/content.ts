@@ -84,11 +84,11 @@ export const serviceDetails = [
   ["Out-of-State Owner Support", "Remote owners receive local oversight and responsive communication from people who understand the area."]
 ] as const;
 
-export const faqs = [
+export const faqs = (enabled: boolean) => [
   ["What areas does EEE Property Management serve?", "EEE serves property owners throughout King, Snohomish, and Pierce counties, including the Greater Seattle area."],
   ["What types of properties does EEE manage?", "EEE manages single-family homes, luxury single-family homes, and small multifamily properties."],
   ["Does EEE work with out-of-state owners?", "Yes. EEE supports owners who live outside the area, including owners outside Washington and outside the United States."],
-  ["How do I find out what my property could rent for?", "EEE offers free rental estimates. Online submissions are temporarily paused. Call or email EEE to discuss your property and practical next steps."],
+  ["How do I find out what my property could rent for?", enabled ? "Request a free rental estimate online, or call or email EEE to discuss your property." : "EEE offers free rental estimates. Online submissions are temporarily paused. Call or email EEE to discuss your property and practical next steps."],
   ["Can I switch property managers if I already have tenants?", "Often, yes, but the right process depends on your current agreement and property situation. EEE can discuss the general transition steps with you."],
   ["How does EEE communicate with owners?", "Owners can communicate directly with EEE by phone, email, and WhatsApp, with a focus on timely, clear updates."]
 ] as const;

@@ -54,7 +54,7 @@ export default async function HomePage() {
       <Section title="A Local Team You Can Talk To" tone="linen">
         <div className="grid gap-10 lg:grid-cols-[0.85fr_1.15fr]">
           <div className="space-y-4 text-lg leading-8 text-brand-muted">
-            <p>Clear communication matters when someone else is managing your rental. EEE's approach is designed to keep owners informed about everyday decisions.</p>
+            <p>Clear communication matters when someone else is managing your rental. EEE&apos;s approach is designed to keep owners informed about everyday decisions.</p>
             <p>At EEE Property Management, communication is designed to be simple, responsive and transparent. We treat every property with the care and attention we would expect for our own investments.</p>
             <ButtonLink href="/contact">Talk With My Property Manager</ButtonLink>
           </div>
@@ -70,7 +70,7 @@ export default async function HomePage() {
       <Section title="Full-Service Property Management for Busy Homeowners" tone="white">
         <div className="grid gap-8 lg:grid-cols-[0.42fr_0.58fr]">
           <div>
-            <p className="text-lg leading-8 text-brand-muted">Whether you own one rental home or multiple investment properties, EEE helps simplify the day-to-day work of property ownership while protecting the property's long-term value.</p>
+            <p className="text-lg leading-8 text-brand-muted">Whether you own one rental home or multiple investment properties, EEE helps simplify the day-to-day work of property ownership while protecting the property&apos;s long-term value.</p>
             <div className="mt-6"><ButtonLink href="/property-management-services" variant="secondary">Explore Property Management Services</ButtonLink></div>
             <div className="mt-8">
               <PhotoPlaceholder
@@ -104,7 +104,7 @@ export default async function HomePage() {
         <div className="grid gap-8 lg:grid-cols-[0.38fr_0.62fr]">
           <div>
             <p className="text-lg leading-8 text-brand-muted">
-              EEE's approach is designed around the places where rental ownership often becomes stressful: communication, showings, maintenance, presentation and follow-through.
+              EEE&apos;s approach is designed around the places where rental ownership often becomes stressful: communication, showings, maintenance, presentation and follow-through.
             </p>
           </div>
           <HandsOnApproach />
@@ -124,7 +124,7 @@ export default async function HomePage() {
       </Section>
       <PublishedFAQs section />
       <Section title="Property Management Should Make Ownership Easier" tone="green">
-        <p className="max-w-3xl text-lg leading-8 text-white/80">Whether you're preparing to rent your property, managing an investment from a distance or considering a change from your current management company, let's talk about what you need.</p>
+        <p className="max-w-3xl text-lg leading-8 text-white/80">Whether you&apos;re preparing to rent your property, managing an investment from a distance or considering a change from your current management company, let&apos;s talk about what you need.</p>
         <div className="mt-8 flex flex-wrap gap-3">
           <ButtonLink href="/rental-estimate" variant="secondary">Get My Free Rental Estimate</ButtonLink>
           <Link href={settings.phoneHref} className="inline-flex min-h-11 items-center gap-2 rounded-md border border-white/30 px-5 py-3 font-semibold text-white">

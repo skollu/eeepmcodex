@@ -53,6 +53,7 @@ export function Footer() {
         </div>
       </div>
       <div className="border-t border-white/10 px-6 py-5 text-center text-sm text-white/60">
+        <p className="mb-2 text-white/80"><Link className="underline" href="/fair-housing">Equal Housing Opportunity.</Link> EEE Property Management is committed to compliance with all federal, state, and local fair housing laws.</p>
         © {new Date().getFullYear()} {settings.company}. {footer.note}
       </div>
     </footer>

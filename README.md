@@ -44,14 +44,15 @@ Production-ready Next.js build for EEE Property Management, a residential proper
 - `NEXT_PUBLIC_SANITY_PROJECT_ID`: Sanity project ID
 - `NEXT_PUBLIC_SANITY_DATASET`: Sanity dataset, normally `production`
 - `SANITY_API_READ_TOKEN`: private token for future preview or server-side reads if needed
-- `SANITY_API_WRITE_TOKEN`: private Sanity token used by server-side form handlers to retain lead submissions in the CMS
+- `LEAD_SUBMISSIONS_ENABLED`: enables the lead APIs and public forms only when exactly `true`. Keep it off until private storage and deployed verification are approved.
+- `GOOGLE_LEADS_SCRIPT_URL`: server-only deployed Google Apps Script web app URL (`https://script.google.com/macros/s/<id>/exec`) for the private Google Sheet lead store.
+- `GOOGLE_LEADS_SHARED_SECRET`: server-only secret (at least 32 characters) used to sign requests to the Apps Script connector.
+- `LEAD_FINGERPRINT_SECRET`: server-only secret (at least 32 characters) used to hash rate-limit keys and lead fingerprints.
 - `LEAD_NOTIFICATION_EMAIL`: destination for owner leads, normally `team@eeepm.com`
 - `RESEND_API_KEY`: private Resend API key for production email notifications
 - `RESEND_FROM_EMAIL`: verified Resend sender identity
 - `LEAD_WEBHOOK_URL`: server-side endpoint for email or CRM lead notification
 - `LEAD_WEBHOOK_TOKEN`: optional bearer token for the lead webhook
-- `UPSTASH_REDIS_REST_URL`: Upstash Redis REST endpoint for durable rate limiting
-- `UPSTASH_REDIS_REST_TOKEN`: Upstash Redis REST token for durable rate limiting
 - `NEXT_PUBLIC_GA_MEASUREMENT_ID`: GA4 measurement ID when analytics is approved
 
 No secrets should be committed.
@@ -115,7 +116,7 @@ Recommended production hosting is Vercel.
 
 ## Form Handling
 
-The form endpoints validate required fields, sanitize text, apply Upstash-backed rate limiting when configured with a local fallback, store lead submissions in Sanity when `SANITY_API_WRITE_TOKEN` is configured, and send team email through Resend when configured. A generic webhook remains available as a fallback. Lead storage happens before email notification, so email delivery failure does not delete the lead.
+The form endpoints validate required fields, sanitize text, apply rate limiting and duplicate prevention through the signed Google Apps Script connector backed by a private Google Sheet, and send a reference-only team notification through Resend. Lead storage happens before email notification, so email delivery failure does not delete the lead. If the connector is unavailable or does not acknowledge storage, the API returns HTTP 503. The public forms and "temporarily paused" wording follow the same `LEAD_SUBMISSIONS_ENABLED === "true"` check as the APIs.
 
 See `PRODUCTION_SERVICES.md` for production service setup details.
 

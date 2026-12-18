@@ -27,7 +27,7 @@ export async function generateMetadata(): Promise<Metadata> {
     url: settings.siteUrl,
     title: "EEE Property Management",
     description: "Property management built by property owners for property owners.",
-    images: socialImage ? [socialImage] : []
+    images: [socialImage || "/opengraph-image"]
   }
   };
 }

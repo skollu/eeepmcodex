@@ -6,7 +6,7 @@ export async function generateMetadata() { return pageMetadata(await getCmsPage(
 export default function FairHousingPage() {
   return (
     <LegalContent slug="fair-housing" title="Fair Housing">
-      <p className="max-w-3xl text-lg leading-8 text-brand-muted">EEE Property Management supports fair housing and uses consistently applied, lawful procedures in rental housing operations. Website content should not express preferences or limitations based on protected characteristics.</p>
+      <p className="max-w-3xl text-lg leading-8 text-brand-muted">EEE Property Management supports fair housing and uses consistently applied, lawful procedures in rental housing operations. We do not discriminate on the basis of race, color, religion, sex, disability, familial status, national origin, or any other characteristic protected by applicable federal, state, or local law.</p>
     </LegalContent>
   );
 }

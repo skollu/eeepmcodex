@@ -1,3 +1,4 @@
+import { leadSubmissionsEnabled } from "@/lib/lead-storage";
 import type { Metadata } from "next";
 import { LeadForm } from "@/components/LeadForms";
 import { PhotoPlaceholder } from "@/components/PhotoPlaceholder";
@@ -11,7 +12,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page, {
     path: "/rental-estimate",
     title: "Free Rental Estimate",
-    description: "Call or email EEE to discuss a free rental estimate for your Greater Seattle property. Online submissions are temporarily paused."
+    description: leadSubmissionsEnabled()
+      ? "Request a free rental estimate for your Greater Seattle property online, by phone, or by email."
+      : "Call or email EEE to discuss a free rental estimate for your Greater Seattle property. Online submissions are temporarily paused."
   });
 }
 
@@ -26,7 +29,7 @@ export default async function RentalEstimatePage() {
         <div className="order-2 space-y-5 lg:order-1">
           <div className="rounded-md border border-brand-line bg-white p-6 shadow-card">
             <p className="text-lg leading-8 text-brand-muted">{cmsPage?.heroBody || "Call or email EEE to discuss a free rental estimate for your Greater Seattle property. Our team brings 30+ years of combined relevant real estate and property experience."}</p>
-            <p className="mt-4 text-lg leading-8 text-brand-muted">Whether you're renting your home for the first time, comparing management options or evaluating an investment property's potential, EEE can provide practical rental-pricing guidance based on the property and current market conditions.</p>
+            <p className="mt-4 text-lg leading-8 text-brand-muted">Whether you&apos;re renting your home for the first time, comparing management options or evaluating an investment property&apos;s potential, EEE can provide practical rental-pricing guidance based on the property and current market conditions.</p>
             <h2 className="pt-5 text-2xl font-semibold text-brand-ink">Speak Directly With a Local Property Manager</h2>
             <p className="mt-3 leading-7 text-brand-muted">Talk with EEE about your property, your questions and the next steps. Rental estimates provide pricing guidance, not a guarantee of the rent a property will achieve.</p>
           </div>
@@ -39,11 +42,11 @@ export default async function RentalEstimatePage() {
           </div>
           <div className="rounded-md border border-brand-line bg-brand-mist p-5">
             <h2 className="font-semibold text-brand-ink">Talk With EEE About Your Property</h2>
-            <p className="mt-2 leading-7 text-brand-muted">Call <a className="font-semibold text-brand-forest underline" href={settings.phoneHref}>{settings.phone}</a> or email <a className="font-semibold text-brand-forest underline" href={settings.emailHref}>{settings.email}</a> to discuss your rental. Online submissions are temporarily paused.</p>
+            <p className="mt-2 leading-7 text-brand-muted">Call <a className="font-semibold text-brand-forest underline" href={settings.phoneHref}>{settings.phone}</a> or email <a className="font-semibold text-brand-forest underline" href={settings.emailHref}>{settings.email}</a> to discuss your rental. {leadSubmissionsEnabled() ? "You can also request an estimate using the form below." : "Online submissions are temporarily paused."}</p>
           </div>
         </div>
         <div className="order-1 lg:order-2">
-          <LeadForm kind="rental-estimate" />
+          <LeadForm enabled={leadSubmissionsEnabled()} kind="rental-estimate" />
         </div>
       </div>
     </Section>

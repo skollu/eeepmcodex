@@ -15,7 +15,7 @@ export default async function BlogPage() {
   return (
     <Section headingLevel={1} title={cmsPage?.heroHeadline || (posts.length ? "Property Management Resources for Greater Seattle Owners" : "EEE Property Management Blog")}>
       <p className="mb-8 max-w-3xl text-lg leading-8 text-brand-muted">{cmsPage?.heroBody || (posts.length ? "Practical guidance and property-management resources for rental owners." : "No articles are currently published.")}</p>
-      {!posts.length && <ContactGuidance intro="Online submissions are temporarily paused." />}
+      {!posts.length && <ContactGuidance pausedIntro="Online submissions are temporarily paused." />}
       <PageExtras page={cmsPage} />
       {!!posts.length && <div className="mb-8 flex flex-wrap gap-3">
         {[...new Set(posts.map(post => post.category))].map((category) => (

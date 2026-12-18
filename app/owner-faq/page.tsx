@@ -1,8 +1,8 @@
+import { leadSubmissionsEnabled } from "@/lib/lead-storage";
 import type { Metadata } from "next";
 import { PublishedFAQs } from "@/components/PublishedContent";
 import { PageExtras } from "@/components/PageExtras";
 import { Section } from "@/components/Section";
-import { ContactGuidance } from "@/components/ContactGuidance";
 import { faqs } from "@/lib/content";
 import { getCmsPage, pageMetadata } from "@/lib/pages";
 
@@ -41,7 +41,7 @@ export default async function OwnerFaqPage() {
           <div className="rounded-md border border-brand-line bg-white p-4 text-sm font-semibold text-brand-forest" key={category}>{category}</div>
         ))}
       </div>
-      <PublishedFAQs page="owner-faq" fallback={[...faqs, ...moreFaqs]} emptyState={<ContactGuidance intro="No FAQ answers are currently published. Online submissions are temporarily paused." />} />
+      <PublishedFAQs page="owner-faq" fallback={[...faqs(leadSubmissionsEnabled()), ...moreFaqs]} />
     </Section>
   );
 }

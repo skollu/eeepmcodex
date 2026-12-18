@@ -41,7 +41,7 @@ export default async function SwitchingPage() {
             <li key={step} className="rounded-md border border-brand-line bg-white p-5"><span className="text-sm font-semibold text-brand-gold">Step {index + 1}</span><p className="mt-2 font-semibold">{step}</p></li>
           ))}
         </ol>
-        <p className="mt-6 max-w-3xl text-sm leading-6 text-brand-muted">Transition options depend on the owner's current management agreement and circumstances. EEE does not provide legal advice or guarantee contract termination outcomes.</p>
+        <p className="mt-6 max-w-3xl text-sm leading-6 text-brand-muted">Transition options depend on the owner&apos;s current management agreement and circumstances. EEE does not provide legal advice or guarantee contract termination outcomes.</p>
         <div className="mt-8"><ButtonLink href="/contact">Talk With EEE About Switching</ButtonLink></div>
       </Section>
       {cmsPage?.body?.length ? <Section><CmsContent value={cmsPage.body} /></Section> : null}
