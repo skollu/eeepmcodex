@@ -1,4 +1,6 @@
-# Launch Readiness Report
+# Historical Launch Readiness Report
+
+This is an archived snapshot of the old Sanity and Upstash intake design. Do not use it for deployment. The current source is [Launch handoff](LAUNCH_HANDOFF.md).
 
 ## Passed Tests
 

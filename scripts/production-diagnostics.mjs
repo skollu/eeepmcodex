@@ -1,23 +1,24 @@
+import { existsSync } from "node:fs";
+
+if (existsSync(".env.local") && typeof process.loadEnvFile === "function") process.loadEnvFile(".env.local");
+
 const checks = [
   ["Sanity project ID", "NEXT_PUBLIC_SANITY_PROJECT_ID", false],
   ["Sanity dataset", "NEXT_PUBLIC_SANITY_DATASET", false],
   ["Sanity read token", "SANITY_API_READ_TOKEN", true],
-  ["Private lead project", "SANITY_LEADS_PROJECT_ID", true],
-  ["Private lead dataset", "SANITY_LEADS_DATASET", true],
-  ["Private lead write token", "SANITY_LEADS_WRITE_TOKEN", true],
-  ["Lead notification email", "LEAD_NOTIFICATION_EMAIL", false],
+  ["Google lead connector URL", "GOOGLE_LEADS_SCRIPT_URL", true],
+  ["Google lead signing secret", "GOOGLE_LEADS_SHARED_SECRET", true],
+  ["Lead fingerprint secret", "LEAD_FINGERPRINT_SECRET", true],
   ["Resend API key", "RESEND_API_KEY", true],
   ["Resend sender", "RESEND_FROM_EMAIL", false],
-  ["Upstash Redis URL", "UPSTASH_REDIS_REST_URL", true],
-  ["Upstash Redis token", "UPSTASH_REDIS_REST_TOKEN", true],
   ["Site URL", "NEXT_PUBLIC_SITE_URL", false],
   ["GA4 measurement ID", "NEXT_PUBLIC_GA_MEASUREMENT_ID", false]
 ];
 
 console.log("EEE Production Configuration Diagnostics");
 console.log("No secret values are printed.\n");
-console.log(process.env.LEAD_SUBMISSIONS_ENABLED === "true" ? "Lead API gate enabled: private destination must pass runtime verification." : "Lead APIs paused (safe default).");
-console.log("Public form UI remains paused until a separately reviewed reopening change.");
+console.log(process.env.LEAD_SUBMISSIONS_ENABLED === "true" ? "Lead form gate enabled: the UI is visible and the API requires private Google Sheet acknowledgement." : "Lead forms and APIs paused (safe default).");
+console.log("This check does not contact Apps Script or verify its independent intake flag.");
 
 for (const [label, key, secret] of checks) {
   const configured = Boolean(process.env[key]);

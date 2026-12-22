@@ -1,138 +1,40 @@
-# Production Services Configuration
+# Production services: private Google Sheet integration
 
-## Emergency lead privacy containment (October 26, 2026)
+Current lead intake design: private Google Sheet + signed Apps Script connector + Resend. Sanity remains the public-content CMS. Supabase and Upstash are no longer used by the active app. Existing provider data/accounts and ignored credentials have not been removed or migrated.
 
-This section supersedes the older lead persistence instructions below. Do not use
-SANITY_API_WRITE_TOKEN or the public production dataset to store leads.
-Both APIs now default to HTTP 503 before reading submission data; public forms
-show phone/email contact options. LEAD_SUBMISSIONS_ENABLED must remain false
-until a private destination and deployed verification are approved.
+## Configuration
 
-Prepared server-only storage configuration:
+Keep `LEAD_SUBMISSIONS_ENABLED=false` until private sharing, hosted storage, notification, rate-limit and deployed browser checks pass and activation is approved. On the launch preview, the public forms and API handlers both follow this server flag. The Apps Script intake flag is a separate safety gate. Phone/email alternatives stay available. Do not deploy or change DNS merely because the build succeeds.
 
-- SANITY_LEADS_PROJECT_ID
-- SANITY_LEADS_DATASET (a separate private dataset, never the public content dataset)
-- SANITY_LEADS_WRITE_TOKEN (least privilege; never NEXT_PUBLIC_)
+Required server-only environment variables:
 
-The writer verifies authenticated dataset metadata and anonymous access denial
-before every mutation. No metadata access, unknown privacy, readable anonymous
-endpoint, failed storage, or missing transaction acknowledgement means rejection.
-It has no public-dataset or email-only storage fallback. Provider errors and lead
-payloads are not logged by these submission handlers. Metadata verification may
-require permission beyond mutation access; verify the least-privilege role with
-Sanity rather than granting broad administrative tokens just to pass the check.
+- `GOOGLE_LEADS_SCRIPT_URL`: reviewed versioned Apps Script `/exec` endpoint.
+- `GOOGLE_LEADS_SHARED_SECRET`: random signing secret, matching the private script property.
+- `LEAD_FINGERPRINT_SECRET`: random HMAC secret, at least 32 characters.
+- `RESEND_API_KEY`: sending-only credential.
+- `RESEND_FROM_EMAIL`: verified sender.
+- `LEAD_SUBMISSIONS_ENABLED`: false until activation approval.
 
-The form UI stays paused even if the API environment flag is enabled. Reopening
-is a separate reviewed change after the private storage tests pass.
-Historical public lead records have not been removed, migrated, or protected by
-this code change. Dataset-level containment is still required in Sanity.
+None may use NEXT_PUBLIC_. Script Properties also hold `SPREADSHEET_ID`, `SHARED_SECRET` and `INTAKE_ENABLED=false`. Script execution must be owner-authorized; the spreadsheet itself remains Restricted, never publicly shared/published. Full setup, limits and acceptance checklist: `docs/GOOGLE_SHEETS_LEADS.md`.
 
-Run `node scripts/test-lead-privacy.cjs` for isolated mocked regression checks.
-These checks do not prove deployed privacy, actual storage, or inbox delivery.
+The app requires an acknowledged Sheet append/read-back before success. Failed or ambiguous storage returns 503. A ten-minute locked fingerprint check reuses a saved reference after retries. Resend failure retains the row and records failure; notifications carry a reference only to team@eeepm.com. Provider acceptance is not inbox delivery. No automatic email reconciliation worker is active; owner monitoring must be approved and verified.
 
-This project is prepared for production service configuration, but no production deployment has been performed.
+Rate limits use persistent Google Script Properties, hashed keys and the same script-wide lock: five requests per source/IP hash per minute. No Redis or memory fallback. Missing/unavailable Google settings or quotas fail closed. This is low-volume abuse throttling, not a DDoS defense. See the guide for execution-quota and row-cap limitations.
 
-## Sanity
+## Sanity and public content
 
-The app uses Sanity Studio at `/admin`. When `NEXT_PUBLIC_SANITY_PROJECT_ID` is missing, `/admin` shows a setup checklist instead of a broken Studio. When valid Sanity configuration is present, `/admin` loads authenticated Sanity Studio.
+Keep the existing `/admin` Studio architecture. Public identifiers: `NEXT_PUBLIC_SANITY_PROJECT_ID` and `NEXT_PUBLIC_SANITY_DATASET`. Optional server-only editorial read token: `SANITY_API_READ_TOKEN`. Lead records must never be stored in public Sanity; Sanity editors do not automatically gain access to the private spreadsheet.
 
-Required setup:
+Retain authorized editor accounts and correct CORS origins: local preview origins, active Vercel previews, and approved production origins. Do not change CORS, DNS or domain settings as part of the local storage replacement. Historical Sanity cleanup is independently verified, not performed by this code.
 
-- Create or choose the production Sanity project.
-- Create the production dataset, usually `production`.
-- Add authorized editor accounts for the owner/admin assistant.
-- Add CORS origins in Sanity:
-  - `http://localhost:3000`
-  - `http://127.0.0.1:3000`
-  - any active local preview port used during review
-  - Vercel preview origin
-  - `https://eeepm.com`
-  - `https://www.eeepm.com` if used
-- Use least-privilege API tokens. The write token is server-side only.
+## Indexing and analytics
 
-Required variables:
+`NEXT_PUBLIC_SITE_URL` controls canonical host; `SITE_INDEXING` defaults disabled, and Preview always stays noindex. Production indexing needs a separately reviewed activation. `NEXT_PUBLIC_GA_MEASUREMENT_ID` enables GA4. Existing approved hooks are retained: rental_estimate_started, rental_estimate_submitted, contact_form_submitted, phone_clicked, email_clicked, whatsapp_clicked, available_rentals_clicked, owner_portal_clicked; lead_magnet_downloaded remains reserved until its UI exists. Never send form values, names, contact details, messages or property addresses to analytics.
 
-- `NEXT_PUBLIC_SANITY_PROJECT_ID`
-- `NEXT_PUBLIC_SANITY_DATASET`
-- `SANITY_API_READ_TOKEN`
-- `SANITY_API_WRITE_TOKEN`
+## External links and verification
 
-## Email
+Preserve existing AppFolio Rentals, Owner Portal and Tenant Portal destinations. No AppFolio lead API, new tenant destinations or website redesign is introduced.
 
-Lead notification uses a server-side email abstraction. Resend is the preferred production provider. The legacy webhook remains as a fallback path.
+Run `pnpm diagnostics` for names/presence only and `pnpm test:leads` for local fixture tests. Build/typecheck are required but do not prove live Google storage, restricted sharing, actual inbox delivery, or deployed privacy. Owner-only operations: `docs/LEAD_OWNER_OPERATIONS.md`.
 
-Required variables:
-
-- `LEAD_NOTIFICATION_EMAIL`
-- `RESEND_API_KEY`
-- `RESEND_FROM_EMAIL`
-- `LEAD_WEBHOOK_URL` optional fallback
-- `LEAD_WEBHOOK_TOKEN` optional fallback
-
-Behavior:
-
-- Rental Estimate submissions notify `team@eeepm.com` or `LEAD_NOTIFICATION_EMAIL`.
-- Contact submissions notify `team@eeepm.com` or `LEAD_NOTIFICATION_EMAIL`.
-- Lead storage runs before email notification.
-- Email failure is logged and returned as `emailDelivered: false`; it does not delete or discard the lead.
-- Email credentials are never exposed client-side.
-
-## Lead Persistence
-
-Lead submissions are stored in Sanity as `leadSubmission` documents when `SANITY_API_WRITE_TOKEN` is configured. If Sanity write credentials are missing, local development logs the missing configuration and still exercises the form workflow.
-
-## Durable Rate Limiting
-
-Public lead forms use Upstash Redis when configured, with an in-memory fallback for local development.
-
-Required variables:
-
-- `UPSTASH_REDIS_REST_URL`
-- `UPSTASH_REDIS_REST_TOKEN`
-
-Current limits:
-
-- Rental Estimate: 5 requests per IP per 60 seconds
-- Contact: 5 requests per IP per 60 seconds
-
-## Analytics
-
-GA4 loads only when `NEXT_PUBLIC_GA_MEASUREMENT_ID` is configured.
-
-Tracked events:
-
-- `rental_estimate_started`
-- `rental_estimate_submitted`
-- `contact_form_submitted`
-- `phone_clicked`
-- `email_clicked`
-- `whatsapp_clicked`
-- `available_rentals_clicked`
-- `owner_portal_clicked`
-- `lead_magnet_downloaded` is reserved for future lead-magnet UI
-
-No form contents, names, email addresses, phone numbers, property addresses, or message text are sent to analytics.
-
-## AppFolio
-
-The project currently uses external AppFolio links for Available Rentals, Owner Portal, and Tenant Portal. No AppFolio lead API is implemented. EEE must confirm account-specific API/webhook/prospect workflow support before AppFolio lead sync can be added.
-
-## Security Notes
-
-- Secrets are server-side only.
-- No secret variable uses the `NEXT_PUBLIC_` prefix.
-- Form APIs validate and sanitize server-side.
-- Admin content mutation requires valid Sanity authentication and project authorization.
-- Lead submission records contain PII and should only be visible to owner-approved Sanity users.
-- Use Sanity roles/permissions to restrict lead records to appropriate authenticated CMS users.
-- Do not commit `.env`, `.env.local`, API tokens, or provider secrets.
-
-## Diagnostics
-
-Run this locally or in a deployment shell to check whether required production service variables are present without printing secret values:
-
-```bash
-pnpm diagnostics
-```
-
-The diagnostic output reports only configured/missing status and required CORS origins.
+Keep `.env.local` ignored and server secrets out of browser bundles, logs and Git. Retired provider credentials can remain unused until a separate retirement/rotation decision; never upload the whole local env file. No lead retention purge is scheduled. Before real enquiries, confirm Google account ownership and MFA, named staff access, retention and backups, and the daily monitoring owner.

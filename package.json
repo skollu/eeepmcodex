@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "diagnostics": "node scripts/production-diagnostics.mjs"
+    "diagnostics": "node scripts/production-diagnostics.mjs",
+    "test:leads": "node scripts/test-google-leads.cjs && node scripts/test-lead-privacy.cjs",
+    "test:site": "node scripts/test-site-completion.cjs"
   },
   "dependencies": {
     "@portabletext/react": "3.2.4",
