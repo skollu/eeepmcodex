@@ -238,6 +238,20 @@ async function main() {
   }
   assert.notEqual(LeadForm({ kind: "contact" }).type, "form");
   assert.notEqual(LeadForm({ kind: "rental-estimate" }).type, "form");
+  const rentalMarkup = renderToStaticMarkup(LeadForm({ kind: "rental-estimate", enabled: true }));
+  assert.match(rentalMarkup, /<details[^>]*><summary[^>]*>Add property details \(optional\)<\/summary>/);
+  assert.doesNotMatch(rentalMarkup, /<details[^>]*\bopen=/);
+  const optionalMarkup = rentalMarkup.match(/<details[^>]*>([\s\S]*?)<\/details>/)[1];
+  assert.doesNotMatch(optionalMarkup, /\brequired=""/);
+  assert.match(optionalMarkup, /name="currentMonthlyRent"/);
+  assert.match(optionalMarkup, /<option value="">Select if known<\/option>/);
+  for (const name of ["ownerName", "email", "phone", "propertyAddress", "consent"]) {
+    const input = rentalMarkup.match(new RegExp('<input[^>]*name="' + name + '"[^>]*>'))?.[0];
+    assert.match(input || "", /\brequired=""/);
+  }
+  const contactMarkup = renderToStaticMarkup(LeadForm({ kind: "contact", enabled: true }));
+  assert.doesNotMatch(contactMarkup, /<details/);
+  assert.match(contactMarkup, /<textarea[^>]*name="message"[^>]*required=""/);
   const approvedStats = load("lib/content.ts").stats;
   assert.deepEqual(approvedStats.find(([title]) => title === "0 Eviction Filings to Date"), [
     "0 Eviction Filings to Date",

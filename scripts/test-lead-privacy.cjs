@@ -12,6 +12,7 @@ const SYNTH_SECRET = 'synthetic-shared-secret-0123456789abcdef';
 const SYNTH_FP = 'synthetic-fingerprint-secret-0123456789ab';
 const SCRIPT_ID = 'SYNTHETICSCRIPTID';
 const SCRIPT_URL = 'https://script.google.com/macros/s/' + SCRIPT_ID + '/exec';
+const SHEET_LINK = "https://docs.google.com/spreadsheets/d/SYNTHETIC_SHEET_IDENTIFIER_123456/edit";
 const LEAD_ID = '12345678-1234-4123-8123-123456789abc';
 let cache;
 let logs;
@@ -36,7 +37,7 @@ function reset(enabled = true) {
   cache = {};
   logs = [];
   calls = [];
-  for (const key of Object.keys(process.env)) if (/^(LEAD_|GOOGLE_|RESEND_|SANITY_LEADS_)/.test(key)) delete process.env[key];
+  for (const key of Object.keys(process.env)) if (/^(LEAD_|LEADS_|GOOGLE_|RESEND_|SANITY_LEADS_)/.test(key)) delete process.env[key];
   if (enabled) process.env.LEAD_SUBMISSIONS_ENABLED = 'true';
   process.env.GOOGLE_LEADS_SCRIPT_URL = SCRIPT_URL;
   process.env.GOOGLE_LEADS_SHARED_SECRET = SYNTH_SECRET;
@@ -67,14 +68,14 @@ function decodeCommand(init) {
 function okResult(result) {
   return [() => redirect('https://script.googleusercontent.com/macros/echo?user_content_key=SYNTH'), () => content({ ok: true, result })];
 }
-function form(kind) {
+function form(kind, { omitted = [] } = {}) {
   const body = new FormData();
   const fields = { firstName: 'QA', lastName: 'TEST', ownerName: 'QA TEST', email: 'qa@example.com', phone: '202-555-0147', message: 'QA TEST ONLY', propertyAddress: 'QA TEST ONLY', propertyType: 'Other', currentPropertyStatus: 'Vacant', managementStartTimeframe: 'Just researching', consent: 'on' };
-  Object.entries(fields).forEach(([key, value]) => body.set(key, value));
+  Object.entries(fields).forEach(([key, value]) => { if (!omitted.includes(key)) body.set(key, value); });
   return new Request('https://example.com/api/' + kind, { method: 'POST', body });
 }
-function post(kind) {
-  return load('app/api/' + kind + '/route.ts').POST(form(kind));
+function post(kind, options) {
+  return load('app/api/' + kind + '/route.ts').POST(form(kind, options));
 }
 function assertLogsSafe(extra = []) {
   const text = logs.join('\n');
@@ -107,6 +108,9 @@ async function main() {
       assert.equal(url, 'https://api.resend.com/emails');
       const mail = JSON.parse(init.body);
       assert.deepEqual(mail.to, 'team@eeepm.com');
+      assert.equal(mail.subject, 'New EEE Contact Inquiry');
+      assert.ok(mail.text.includes(SHEET_LINK));
+      assert.ok(!mail.text.includes('usp=') && !mail.text.includes('#gid='));
       assert.ok(mail.text.includes(LEAD_ID));
       assert.ok(!mail.text.includes('qa@example.com') && !mail.text.includes('QA TEST'));
       return content({ id: 'resend-test-id' });
@@ -116,6 +120,7 @@ async function main() {
   ]);
   process.env.RESEND_API_KEY = 'synthetic-resend';
   process.env.RESEND_FROM_EMAIL = 'EEE <noreply@example.com>';
+  process.env.LEADS_SHEET_URL = SHEET_LINK + '?usp=sharing#gid=123';
   assert.equal(signed, undefined);
   let response = await post('contact');
   let json = await response.json();
@@ -140,6 +145,44 @@ async function main() {
   assert.equal(response.status, 200);
   assert.equal(json.notificationStatus, 'accepted');
   assert.equal(calls.length, 4);
+
+  // A minimal rental request must reach storage without inventing answers.
+  reset();
+  const optionalFields = ['propertyType', 'currentPropertyStatus', 'managementStartTimeframe', 'message'];
+  script([
+    ...okResult({ allowed: true, remaining: 4 }),
+    (url, init) => {
+      const command = decodeCommand(init).inner;
+      assert.equal(command.action, 'intake');
+      for (const key of optionalFields.slice(0, 3)) assert.equal(command.data.payload[key], 'Not provided');
+      assert.equal(command.data.payload.message, '');
+      return redirect('https://script.googleusercontent.com/macros/echo?user_content_key=SYNTH');
+    },
+    () => content({ ok: true, result: { stored: true, id: LEAD_ID, duplicate: true, notificationStatus: 'accepted' } })
+  ]);
+  response = await post('rental-estimate', { omitted: optionalFields });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).stored, true);
+
+  reset();
+  script([...okResult({ allowed: true, remaining: 4 })]);
+  response = await post('rental-estimate', { omitted: [...optionalFields, 'propertyAddress', 'consent'] });
+  assert.equal(response.status, 400);
+  assert.deepEqual((await response.json()).missing, ['propertyAddress']);
+  assert.equal(calls.length, 2);
+
+  reset();
+  process.env.RESEND_API_KEY = 'synthetic-resend';
+  process.env.RESEND_FROM_EMAIL = 'EEE <noreply@example.com>';
+  process.env.LEADS_SHEET_URL = 'https://example.invalid/spreadsheets/d/SYNTHETIC_SHEET_IDENTIFIER_123456/edit';
+  script([(url, init) => {
+    const mail = JSON.parse(init.body);
+    assert.equal(mail.subject, 'New EEE Rental Estimate Request');
+    assert.ok(mail.text.includes(LEAD_ID) && mail.text.includes('saved link'));
+    assert.ok(!mail.text.includes('example.invalid'));
+    return content({ id: 'resend-test-id' });
+  }]);
+  assert.equal((await load('lib/email.ts').notifyTeam('rental-estimate', LEAD_ID)).accepted, true);
 
   // 4. Notification failure keeps the stored lead and reports a non-accepted status.
   reset();

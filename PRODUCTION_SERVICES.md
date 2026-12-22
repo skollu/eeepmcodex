@@ -17,7 +17,7 @@ Required server-only environment variables:
 
 None may use NEXT_PUBLIC_. Script Properties also hold `SPREADSHEET_ID`, `SHARED_SECRET` and `INTAKE_ENABLED=false`. Script execution must be owner-authorized; the spreadsheet itself remains Restricted, never publicly shared/published. Full setup, limits and acceptance checklist: `docs/GOOGLE_SHEETS_LEADS.md`.
 
-The app requires an acknowledged Sheet append/read-back before success. Failed or ambiguous storage returns 503. A ten-minute locked fingerprint check reuses a saved reference after retries. Resend failure retains the row and records failure; notifications carry a reference only to team@eeepm.com. Provider acceptance is not inbox delivery. No automatic email reconciliation worker is active; owner monitoring must be approved and verified.
+The app requires an acknowledged Sheet append/read-back before success. Failed or ambiguous storage returns 503. A ten-minute locked fingerprint check reuses a saved reference after retries. Resend failure retains the row and records failure; notifications to team@eeepm.com include the inquiry type, reference and an optional link to the restricted Sheet, never customer details. Provider acceptance is not inbox delivery. No automatic email reconciliation worker is active; owner monitoring must be approved and verified.
 
 Rate limits use persistent Google Script Properties, hashed keys and the same script-wide lock: five requests per source/IP hash per minute. No Redis or memory fallback. Missing/unavailable Google settings or quotas fail closed. This is low-volume abuse throttling, not a DDoS defense. See the guide for execution-quota and row-cap limitations.
 

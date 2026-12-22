@@ -12,3 +12,5 @@ This supersedes the private-database dashboard workflow. Initial access remains 
 Before public activation, the owner must demonstrate private synthetic reference lookup, status/notes editing and failure review, and accept the manual monitoring responsibility. Approve retention, archive/backups, incident contacts, account ownership and legal/privacy wording. Hidden columns and protected ranges are conveniences, not substitutes for private sharing. Additional staff require individual, explicitly approved Google access; do not share account credentials.
 
 Old Supabase records and Redis backups remain untouched. Retiring those services or moving their data requires separate approval.
+
+For a direct link in alerts, set the server-only `LEADS_SHEET_URL` to the existing restricted Google Sheets document URL and redeploy. Do not make the Sheet public or share it with new users just to make the link work. If the link is absent or invalid, alerts still include the inquiry type and reference.

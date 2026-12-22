@@ -14,6 +14,9 @@ export async function POST(request: Request) {
   try { formData = await request.formData(); }
   catch { return NextResponse.json({ error: "Invalid submission" }, { status: 400 }); }
   if (sanitize(formData.get("company"))) return NextResponse.json({ error: "Invalid submission" }, { status: 400 });
+  // The hosted connector still expects these three fields. Store an explicit
+  // unknown instead of silently assuming a property type, status or timeline.
+  const notProvided = "Not provided";
   const payload = {
     ownerName: sanitize(formData.get("ownerName")),
     firstName: sanitize(formData.get("firstName")),
@@ -22,18 +25,18 @@ export async function POST(request: Request) {
     phone: sanitize(formData.get("phone")),
     propertyAddress: sanitize(formData.get("propertyAddress")),
     city: sanitize(formData.get("city")),
-    propertyType: sanitize(formData.get("propertyType")),
+    propertyType: sanitize(formData.get("propertyType")) || notProvided,
     bedrooms: sanitize(formData.get("bedrooms")),
     bathrooms: sanitize(formData.get("bathrooms")),
-    currentPropertyStatus: sanitize(formData.get("currentPropertyStatus")),
+    currentPropertyStatus: sanitize(formData.get("currentPropertyStatus")) || notProvided,
     currentlyRented: sanitize(formData.get("currentlyRented")),
     currentPropertyManager: sanitize(formData.get("currentPropertyManager")),
     currentMonthlyRent: sanitize(formData.get("currentMonthlyRent")),
-    managementStartTimeframe: sanitize(formData.get("managementStartTimeframe")),
+    managementStartTimeframe: sanitize(formData.get("managementStartTimeframe")) || notProvided,
     message: sanitize(formData.get("message")),
     consent: formData.get("consent") === "on"
   };
-  const missing = requireFields(payload, ["ownerName", "email", "phone", "propertyAddress", "propertyType", "currentPropertyStatus", "managementStartTimeframe"]);
+  const missing = requireFields(payload, ["ownerName", "email", "phone", "propertyAddress"]);
   if (missing.length || !payload.consent) return NextResponse.json({ error: "Missing required fields", missing }, { status: 400 });
   if (!validEmail(payload.email)) return NextResponse.json({ error: "Enter a valid email address" }, { status: 400 });
 

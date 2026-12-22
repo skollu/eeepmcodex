@@ -6,20 +6,21 @@ import { useSiteData } from "@/components/SiteSettingsProvider";
 
 type Status = "idle" | "submitting" | "success" | "error";
 
-function Field({ label, name, type = "text", required = false }: { label: string; name: string; type?: string; required?: boolean }) {
+function Field({ label, name, type = "text", required = false, autoComplete }: { label: string; name: string; type?: string; required?: boolean; autoComplete?: string }) {
   return (
     <label className="grid gap-2 text-sm font-semibold text-brand-ink">
       {label}
-      <input className="min-h-12 rounded-md border border-brand-line bg-brand-linen px-3 text-base font-normal text-brand-ink shadow-inner shadow-brand-line/20 placeholder:text-brand-muted focus:border-brand-forest" name={name} type={type} required={required} />
+      <input className="min-h-12 rounded-md border border-brand-line bg-brand-linen px-3 text-base font-normal text-brand-ink shadow-inner shadow-brand-line/20 placeholder:text-brand-muted focus:border-brand-forest" name={name} type={type} required={required} autoComplete={autoComplete} />
     </label>
   );
 }
 
-function SelectField({ label, name, options }: { label: string; name: string; options: string[] }) {
+function SelectField({ label, name, options, placeholder }: { label: string; name: string; options: string[]; placeholder?: string }) {
   return (
     <label className="grid gap-2 text-sm font-semibold text-brand-ink">
       {label}
       <select className="min-h-12 rounded-md border border-brand-line bg-brand-linen px-3 text-base font-normal text-brand-ink shadow-inner shadow-brand-line/20 focus:border-brand-forest" name={name}>
+        {placeholder && <option value="">{placeholder}</option>}
         {options.map((option) => <option key={option}>{option}</option>)}
       </select>
     </label>
@@ -76,10 +77,10 @@ export function LeadForm({ kind, enabled = false }: { kind: "rental-estimate" | 
       </label>
       <div className="border-b border-brand-line pb-5">
         <h2 className="text-2xl font-semibold text-brand-ink">{isRental ? "Request Your Rental Estimate" : "Send EEE a Message"}</h2>
-        <p className="mt-2 text-sm leading-6 text-brand-muted">{isRental ? "Share the basics. EEE will use this information to start a practical property conversation." : "Tell EEE what you need help with and the team will respond to your inquiry."}</p>
+        <p className="mt-2 text-sm leading-6 text-brand-muted">{isRental ? "Start with your contact information and the property address. EEE will review comparable rentals and follow up to discuss a realistic rent range and any details that could affect it." : "Tell EEE what you need help with and the team will respond to your inquiry."}</p>
       </div>
       {isRental ? (
-        <Field label="Owner Name" name="ownerName" required />
+        <Field label="Owner Name" name="ownerName" autoComplete="name" required />
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           <Field label="First Name" name="firstName" required />
@@ -87,34 +88,40 @@ export function LeadForm({ kind, enabled = false }: { kind: "rental-estimate" | 
         </div>
       )}
       <div className="grid gap-4 md:grid-cols-2">
-        <Field label="Email" name="email" type="email" required />
-        <Field label="Phone" name="phone" type="tel" required />
+        <Field label="Email" name="email" type="email" autoComplete="email" required />
+        <Field label="Phone" name="phone" type="tel" autoComplete="tel" required />
       </div>
-      <Field label="Property Address" name="propertyAddress" required={isRental} />
-      <div className="grid gap-4 md:grid-cols-2">
-        <Field label="City" name="city" />
-        {isRental ? (
-          <SelectField label="Property Type" name="propertyType" options={["Single-family home", "Luxury single-family home", "Small multifamily", "Other"]} />
-        ) : (
-          <SelectField label="Reason for Contact" name="reason" options={["Property management inquiry", "Rental estimate", "Switching managers", "Available rental", "Other"]} />
-        )}
-      </div>
-      {isRental && (
-        <>
-          <div className="grid gap-4 md:grid-cols-2">
+      <Field label="Property Address" name="propertyAddress" autoComplete="street-address" required={isRental} />
+      {isRental ? (
+        <details className="rounded-md border border-brand-line bg-brand-linen px-4">
+          <summary className="cursor-pointer py-3 text-sm font-semibold text-brand-forest">Add property details (optional)</summary>
+          <div className="grid gap-4 border-t border-brand-line pb-4 pt-4 md:grid-cols-2">
+            <Field label="City" name="city" />
+            <SelectField label="Property Type" name="propertyType" placeholder="Select if known" options={["Single-family home", "Luxury single-family home", "Small multifamily", "Other"]} />
             <Field label="Number of Bedrooms" name="bedrooms" />
             <Field label="Number of Bathrooms" name="bathrooms" />
-            <SelectField label="Current Property Status" name="currentPropertyStatus" options={["Preparing to rent", "Vacant", "Occupied by owner", "Tenant occupied", "Not sure yet"]} />
-            <SelectField label="Currently Rented?" name="currentlyRented" options={["No", "Yes"]} />
-            <Field label="Current Monthly Rent (Optional)" name="currentMonthlyRent" />
-            <SelectField label="Desired Management Start Timeframe" name="managementStartTimeframe" options={["As soon as practical", "Within 30 days", "1-3 months", "3+ months", "Just researching"]} />
+            <SelectField label="Current Property Status" name="currentPropertyStatus" placeholder="Select if known" options={["Preparing to rent", "Vacant", "Occupied by owner", "Tenant occupied", "Not sure yet"]} />
+            <SelectField label="Currently Rented?" name="currentlyRented" placeholder="Select if known" options={["No", "Yes"]} />
+            <Field label="Current Monthly Rent" name="currentMonthlyRent" />
+            <SelectField label="Desired Management Start Timeframe" name="managementStartTimeframe" placeholder="Select if known" options={["As soon as practical", "Within 30 days", "1-3 months", "3+ months", "Just researching"]} />
+            <label className="grid gap-2 text-sm font-semibold text-brand-ink md:col-span-2">
+              Additional Comments or Questions
+              <textarea className="min-h-24 rounded-md border border-brand-line bg-white p-3 text-base font-normal text-brand-ink focus:border-brand-forest" name="message" />
+            </label>
           </div>
+        </details>
+      ) : (
+        <>
+          <div className="grid gap-4 md:grid-cols-2">
+            <Field label="City" name="city" />
+            <SelectField label="Reason for Contact" name="reason" options={["Property management inquiry", "Rental estimate", "Switching managers", "Available rental", "Other"]} />
+          </div>
+          <label className="grid gap-2 text-sm font-semibold text-brand-ink">
+            Message
+            <textarea className="min-h-32 rounded-md border border-brand-line bg-brand-linen p-3 text-base font-normal text-brand-ink shadow-inner shadow-brand-line/20 focus:border-brand-forest" name="message" required />
+          </label>
         </>
       )}
-      <label className="grid gap-2 text-sm font-semibold text-brand-ink">
-        {isRental ? "Additional Comments or Questions" : "Message"}
-        <textarea className="min-h-32 rounded-md border border-brand-line bg-brand-linen p-3 text-base font-normal text-brand-ink shadow-inner shadow-brand-line/20 focus:border-brand-forest" name="message" required={!isRental} />
-      </label>
       <label className="flex gap-3 text-sm leading-6 text-brand-muted">
         <input className="mt-1 h-4 w-4" type="checkbox" name="consent" required />
         <span>I agree that EEE Property Management may contact me about this inquiry, subject to the Privacy Policy.</span>
