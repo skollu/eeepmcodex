@@ -8,6 +8,7 @@ export const dynamic = "force-dynamic";
 const routes = [
   "",
   "/property-management-services",
+  "/property-management/bellevue",
   "/rental-estimate",
   "/owner-faq",
   "/switching-property-managers",

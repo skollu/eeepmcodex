@@ -198,6 +198,16 @@ async function main() {
   assert.ok(sitemap.some((entry) => entry.url.endsWith("/blog/qa-article")));
   assert.ok(!sitemap.some((entry) => entry.url.includes("/thank-you/") || entry.url.endsWith("/about")));
   process.env.SITE_INDEXING = "disabled";
+  assert.equal(sitemap.filter((entry) => entry.url.endsWith("/property-management/bellevue")).length, 1);
+  const bellevue = load("app/property-management/bellevue/page.tsx");
+  const bellevueMarkup = renderToStaticMarkup(bellevue.default());
+  assert.match(bellevueMarkup, /<h1[^>]*>Property Management for Bellevue Rental Owners<\/h1>/);
+  assert.ok(bellevueMarkup.includes('href="/rental-estimate"'));
+  assert.ok(bellevueMarkup.includes('href="/switching-property-managers"'));
+  const bellevueMeta = await bellevue.generateMetadata();
+  assert.match(String(bellevueMeta.alternates.canonical), /\/property-management\/bellevue$/);
+  assert.equal(bellevueMeta.robots.index, false);
+
   assert.equal(load("lib/indexing.ts").stagingNoIndex(), true);
   process.env.SITE_INDEXING = "enabled";
   process.env.VERCEL_ENV = "preview";
