@@ -222,6 +222,15 @@ async function main() {
   assert.doesNotMatch(bothellMarkup, /Lake Stevens|guarantee|no liability/i);
   assert.equal(sitemap.filter((entry) => entry.url.endsWith("/resources/bothell-rental-management-takeover")).length, 1);
   assert.equal((await bothellStory.generateMetadata()).robots.index, false);
+  const bothell = load("app/property-management/bothell/page.tsx");
+  const bothellPage = renderToStaticMarkup(bothell.default());
+  assert.match(bothellPage, /Property Management for Bothell Rental Owners/);
+  assert.ok(bothellPage.includes('href="/resources/bothell-rental-management-takeover"'));
+  assert.ok(bothellPage.includes('href="/rental-estimate"'));
+  const bothellMeta = await bothell.generateMetadata();
+  assert.match(String(bothellMeta.alternates.canonical), /\/property-management\/bothell$/);
+  assert.equal(bothellMeta.robots.index, false);
+  assert.equal(sitemap.filter((entry) => entry.url.endsWith("/property-management/bothell")).length, 1);
 
   assert.equal(load("lib/indexing.ts").stagingNoIndex(), true);
   process.env.SITE_INDEXING = "enabled";

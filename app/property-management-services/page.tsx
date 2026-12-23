@@ -35,7 +35,10 @@ export default async function ServicesPage() {
       />
       <Section title="Full-Service Support">
         <CardGrid items={serviceDetails.map(([title, body]) => [title, body])} />
-        <div className="mt-8"><ButtonLink href="/property-management/bellevue" variant="secondary">Property Management in Bellevue</ButtonLink></div>
+        <div className="mt-8 flex flex-wrap gap-3" aria-label="Local services">
+          <ButtonLink href="/property-management/bellevue" variant="secondary">Property Management in Bellevue</ButtonLink>
+          <ButtonLink href="/property-management/bothell" variant="secondary">Property Management in Bothell</ButtonLink>
+        </div>
       </Section>
       <Section title="Let's Talk About Your Property" tone="green">
         <p className="max-w-2xl text-lg leading-8 text-white/80">Call or email EEE to discuss your property and a free rental estimate. {leadSubmissionsEnabled() ? "You can also request an estimate online." : "Online submissions are temporarily paused."}</p>
