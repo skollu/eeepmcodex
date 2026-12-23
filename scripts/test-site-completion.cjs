@@ -32,6 +32,7 @@ function load(relative) {
   new Function("require", "module", "exports", js)(
     (name) => {
       if (name === "server-only") return {};
+      if (name === "next/navigation") return { notFound: () => { throw new Error("not found"); } };
       if (name === "react")
         return {
           ...React,
@@ -230,6 +231,19 @@ async function main() {
   const bothellMeta = await bothell.generateMetadata();
   assert.match(String(bothellMeta.alternates.canonical), /\/property-management\/bothell$/);
   assert.equal(bothellMeta.robots.index, false);
+  const regional = load("app/property-management/[city]/page.tsx");
+  const discovered = regional.generateStaticParams();
+  assert.deepEqual(discovered.map(({ city }) => city), ["seattle", "tacoma", "kent", "federal-way", "redmond", "everett"]);
+  for (const { city } of discovered) {
+    const params = Promise.resolve({ city });
+    const cityHtml = renderToStaticMarkup(await regional.default({ params }));
+    assert.ok(cityHtml.includes('href="/rental-estimate"'));
+    const cityMeta = await regional.generateMetadata({ params });
+    assert.ok(cityMeta.alternates.canonical.endsWith("/property-management/" + city));
+    assert.equal(cityMeta.robots.index, false);
+    assert.equal(sitemap.filter((entry) => entry.url.endsWith("/property-management/" + city)).length, 1);
+  }
+  await assert.rejects(() => regional.default({ params: Promise.resolve({ city: "not-a-served-city" }) }), /not found/);
   assert.equal(sitemap.filter((entry) => entry.url.endsWith("/property-management/bothell")).length, 1);
 
   assert.equal(load("lib/indexing.ts").stagingNoIndex(), true);

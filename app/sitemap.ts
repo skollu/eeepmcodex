@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { citySlugs } from "@/lib/city-pages";
 import { settings } from "@/lib/content";
 import { getBlogPosts } from "@/lib/blog";
 import { getCmsPage } from "@/lib/pages";
@@ -10,6 +11,7 @@ const routes = [
   "/property-management-services",
   "/property-management/bellevue",
   "/property-management/bothell",
+  ...citySlugs.map((slug) => `/property-management/${slug}`),
   "/resources/bellevue-landlord-checklist",
   "/resources/bothell-rental-management-takeover",
   "/rental-estimate",

@@ -7,6 +7,7 @@ import { Section } from "@/components/Section";
 import { CmsContent } from "@/components/CmsContent";
 import { ServicePhotography } from "@/components/ServicePhotography";
 import { serviceDetails } from "@/lib/content";
+import { cityPages } from "@/lib/city-pages";
 import { getCmsPage, pageMetadata } from "@/lib/pages";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -38,6 +39,11 @@ export default async function ServicesPage() {
         <div className="mt-8 flex flex-wrap gap-3" aria-label="Local services">
           <ButtonLink href="/property-management/bellevue" variant="secondary">Property Management in Bellevue</ButtonLink>
           <ButtonLink href="/property-management/bothell" variant="secondary">Property Management in Bothell</ButtonLink>
+          {cityPages.map((city) => (
+            <ButtonLink key={city.slug} href={`/property-management/${city.slug}`} variant="secondary">
+              Property Management in {city.name}
+            </ButtonLink>
+          ))}
         </div>
       </Section>
       <Section title="Let's Talk About Your Property" tone="green">
