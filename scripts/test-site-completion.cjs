@@ -207,6 +207,14 @@ async function main() {
   const bellevueMeta = await bellevue.generateMetadata();
   assert.match(String(bellevueMeta.alternates.canonical), /\/property-management\/bellevue$/);
   assert.equal(bellevueMeta.robots.index, false);
+  assert.ok(bellevueMarkup.includes('href="/resources/bellevue-landlord-checklist"'));
+  assert.equal(sitemap.filter((entry) => entry.url.endsWith("/resources/bellevue-landlord-checklist")).length, 1);
+  const checklist = load("app/resources/bellevue-landlord-checklist/page.tsx");
+  const checklistMarkup = renderToStaticMarkup(checklist.default());
+  assert.match(checklistMarkup, /<h1[^>]*>Before You Rent Out Your Bellevue Home<\/h1>/);
+  assert.equal((checklistMarkup.match(/<li\b/g) || []).length, 5);
+  assert.ok(checklistMarkup.includes('href="/rental-estimate"'));
+  assert.equal((await checklist.generateMetadata()).robots.index, false);
 
   assert.equal(load("lib/indexing.ts").stagingNoIndex(), true);
   process.env.SITE_INDEXING = "enabled";

@@ -9,6 +9,7 @@ const routes = [
   "",
   "/property-management-services",
   "/property-management/bellevue",
+  "/resources/bellevue-landlord-checklist",
   "/rental-estimate",
   "/owner-faq",
   "/switching-property-managers",
