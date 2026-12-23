@@ -26,8 +26,11 @@ export default async function RentalEstimatePage() {
   return (
     <Section headingLevel={1} eyebrow="Free rental estimate" title={cmsPage?.heroHeadline || "Find Out What Your Property Could Rent For"} tone="linen">
       <PageExtras page={cmsPage ? { ...cmsPage, heroImage: undefined } : null} />
-      <div className="grid gap-8 lg:grid-cols-[0.78fr_1.22fr]">
-        <div className="order-2 space-y-5 lg:order-1">
+      <div className="grid items-start gap-8 lg:grid-cols-[1.22fr_0.78fr]">
+        <div>
+          <LeadForm enabled={intakeEnabled} kind="rental-estimate" />
+        </div>
+        <div className="space-y-5">
           <div className="rounded-md border border-brand-line bg-white p-6 shadow-card">
             <p className="text-lg leading-8 text-brand-muted">{cmsPage?.heroBody || (intakeEnabled ? "Request a free rental estimate for your Greater Seattle property. Our team brings 30+ years of combined relevant real estate and property experience." : "Call or email EEE to discuss a free rental estimate for your Greater Seattle property. Our team brings 30+ years of combined relevant real estate and property experience.")}</p>
             <p className="mt-4 text-lg leading-8 text-brand-muted">Whether you&apos;re renting your home for the first time, comparing management options or evaluating an investment property&apos;s potential, EEE can provide practical rental-pricing guidance based on the property and current market conditions.</p>
@@ -45,9 +48,6 @@ export default async function RentalEstimatePage() {
             <h2 className="font-semibold text-brand-ink">Talk With EEE About Your Property</h2>
             <p className="mt-2 leading-7 text-brand-muted">Call <a className="font-semibold text-brand-forest underline" href={settings.phoneHref}>{settings.phone}</a> or email <a className="font-semibold text-brand-forest underline" href={settings.emailHref}>{settings.email}</a> to discuss your rental. {intakeEnabled ? "You can also request an estimate online." : "Online submissions are temporarily paused."}</p>
           </div>
-        </div>
-        <div className="order-1 lg:order-2">
-          <LeadForm enabled={intakeEnabled} kind="rental-estimate" />
         </div>
       </div>
     </Section>

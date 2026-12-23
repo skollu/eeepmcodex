@@ -254,6 +254,9 @@ async function main() {
   const optionalMarkup = rentalMarkup.match(/<details[^>]*>([\s\S]*?)<\/details>/)[1];
   assert.doesNotMatch(optionalMarkup, /\brequired=""/);
   assert.match(optionalMarkup, /name="currentMonthlyRent"/);
+  assert.match(rentalMarkup, /name="consent" aria-describedby="lead-rental-estimate-privacy"/);
+  assert.match(rentalMarkup, /id="lead-rental-estimate-privacy"[^>]*><a href="\/privacy"/);
+  assert.match(rentalMarkup, /<button type="submit"/);
   assert.match(optionalMarkup, /<option value="">Select if known<\/option>/);
   for (const name of ["ownerName", "email", "phone", "propertyAddress", "consent"]) {
     const input = rentalMarkup.match(new RegExp('<input[^>]*name="' + name + '"[^>]*>'))?.[0];

@@ -32,6 +32,7 @@ export function LeadForm({ kind, enabled = false }: { kind: "rental-estimate" | 
   const [status, setStatus] = useState<Status>("idle");
   const [errorMessage, setErrorMessage] = useState("");
   const isRental = kind === "rental-estimate";
+  const privacyId = `lead-${kind}-privacy`;
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -122,11 +123,20 @@ export function LeadForm({ kind, enabled = false }: { kind: "rental-estimate" | 
           </label>
         </>
       )}
-      <label className="flex gap-3 text-sm leading-6 text-brand-muted">
-        <input className="mt-1 h-4 w-4" type="checkbox" name="consent" required />
-        <span>I agree that EEE Property Management may contact me about this inquiry, subject to the Privacy Policy.</span>
-      </label>
-      <button className="min-h-12 rounded-md bg-brand-forest px-5 font-semibold text-white shadow-card hover:bg-brand-ink disabled:opacity-70" disabled={status === "submitting"}>
+      <div className="space-y-1 text-sm leading-6 text-brand-muted">
+        <label className="flex min-h-11 items-start gap-3">
+          <input className="mt-1 h-4 w-4 shrink-0" type="checkbox" name="consent" aria-describedby={privacyId} required />
+          <span>I agree that EEE Property Management may contact me about this inquiry, subject to the Privacy Policy.</span>
+        </label>
+        <p id={privacyId} className="pl-7"><a href="/privacy" className="inline-flex min-h-6 items-center font-semibold text-brand-forest underline">Read the Privacy Policy</a></p>
+      </div>
+      {status === "error" && (
+        <div role="alert" className="rounded-md bg-red-50 p-3 text-sm text-brand-error">
+          <p className="font-semibold">{errorMessage}</p>
+          <p className="mt-2">Need help? <a className="font-semibold underline" href={settings.phoneHref}>Call EEE</a> or <a className="font-semibold underline" href={settings.emailHref}>email EEE</a>.</p>
+        </div>
+      )}
+      <button type="submit" className="min-h-12 rounded-md bg-brand-forest px-5 font-semibold text-white shadow-card hover:bg-brand-ink disabled:opacity-70" disabled={status === "submitting"}>
         {status === "submitting" ? "Submitting..." : isRental ? "Get My Free Rental Estimate" : "Contact EEE Property Management"}
       </button>
       <p className="text-sm leading-6 text-brand-muted">
@@ -135,7 +145,7 @@ export function LeadForm({ kind, enabled = false }: { kind: "rental-estimate" | 
           : "No spam. No pressure. Your information will only be used to respond to your property-management inquiry."}
       </p>
       {status === "success" && !isRental && <p role="status" className="rounded-md bg-brand-mist p-3 text-sm font-semibold text-brand-success">Thanks. Your message has been received. You can use the form above to send another message.</p>}
-      {status === "error" && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm font-semibold text-brand-error">{errorMessage}</p>}
+
     </form>
   );
 }
