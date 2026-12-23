@@ -10,6 +10,7 @@ const routes = [
   "/property-management-services",
   "/property-management/bellevue",
   "/resources/bellevue-landlord-checklist",
+  "/resources/bothell-rental-management-takeover",
   "/rental-estimate",
   "/owner-faq",
   "/switching-property-managers",

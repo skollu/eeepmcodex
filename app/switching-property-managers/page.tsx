@@ -42,7 +42,10 @@ export default async function SwitchingPage() {
           ))}
         </ol>
         <p className="mt-6 max-w-3xl text-sm leading-6 text-brand-muted">Transition options depend on the owner&apos;s current management agreement and circumstances. EEE does not provide legal advice or guarantee contract termination outcomes.</p>
-        <div className="mt-8"><ButtonLink href="/contact">Talk With EEE About Switching</ButtonLink></div>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <ButtonLink href="/contact">Talk With EEE About Switching</ButtonLink>
+          <ButtonLink href="/resources/bothell-rental-management-takeover" variant="secondary">Read the Bothell Owner Story</ButtonLink>
+        </div>
       </Section>
       {cmsPage?.body?.length ? <Section><CmsContent value={cmsPage.body} /></Section> : null}
     </>

@@ -215,6 +215,13 @@ async function main() {
   assert.equal((checklistMarkup.match(/<li\b/g) || []).length, 5);
   assert.ok(checklistMarkup.includes('href="/rental-estimate"'));
   assert.equal((await checklist.generateMetadata()).robots.index, false);
+  const bothellStory = load("app/resources/bothell-rental-management-takeover/page.tsx");
+  const bothellMarkup = renderToStaticMarkup(bothellStory.default());
+  assert.match(bothellMarkup, /Taking Over a Bothell Rental/);
+  assert.ok(bothellMarkup.includes('href="/contact"'));
+  assert.doesNotMatch(bothellMarkup, /Lake Stevens|guarantee|no liability/i);
+  assert.equal(sitemap.filter((entry) => entry.url.endsWith("/resources/bothell-rental-management-takeover")).length, 1);
+  assert.equal((await bothellStory.generateMetadata()).robots.index, false);
 
   assert.equal(load("lib/indexing.ts").stagingNoIndex(), true);
   process.env.SITE_INDEXING = "enabled";
